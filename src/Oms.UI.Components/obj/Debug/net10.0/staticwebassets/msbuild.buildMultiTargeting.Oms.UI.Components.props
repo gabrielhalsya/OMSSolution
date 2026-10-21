@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="..\build\Oms.UI.Components.props" />
-</Project>
