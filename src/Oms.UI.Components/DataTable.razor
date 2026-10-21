@@ -1,0 +1,112 @@
+@typeparam TItem
+
+<div class="w-full bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <!-- Filter bar -->
+    @if (FilterContent != null)
+    {
+        <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
+            @FilterContent
+        </div>
+    }
+
+    <!-- Table Container -->
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+            <thead class="bg-slate-50 text-xs uppercase font-semibold text-slate-500 border-b border-slate-200">
+                <tr>
+                    @TableHeader
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @if (IsLoading)
+                {
+                    <tr>
+                        <td colspan="10" class="py-12 text-center text-slate-400">
+                            <div class="flex items-center justify-center gap-2">
+                                <svg class="animate-spin h-5 w-5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                </svg>
+                                <span>Loading records...</span>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else if (Items == null || Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="10" class="py-12 text-center text-slate-400">
+                            <div class="flex flex-col items-center justify-center gap-2">
+                                <svg class="w-10 h-10 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                                </svg>
+                                <p class="text-slate-500 font-medium">@(EmptyMessage ?? "No records found.")</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Items)
+                    {
+                        <tr class="hover:bg-slate-50/70 transition-colors">
+                            @RowTemplate(item)
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination Footer -->
+    @if (TotalItems > 0 && PageSize > 0)
+    {
+        var totalPages = (int)Math.Ceiling((double)TotalItems / PageSize);
+        <div class="px-6 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-600">
+            <div>
+                Showing <span class="font-semibold text-slate-800">@(((CurrentPage - 1) * PageSize) + 1)</span>
+                to <span class="font-semibold text-slate-800">@(Math.Min(CurrentPage * PageSize, TotalItems))</span>
+                of <span class="font-semibold text-slate-800">@TotalItems</span> entries
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button"
+                        disabled="@(CurrentPage <= 1)"
+                        @onclick="() => ChangePage(CurrentPage - 1)"
+                        class="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+                    Previous
+                </button>
+
+                <span class="text-xs font-semibold px-2">Page @CurrentPage of @totalPages</span>
+
+                <button type="button"
+                        disabled="@(CurrentPage >= totalPages)"
+                        @onclick="() => ChangePage(CurrentPage + 1)"
+                        class="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+                    Next
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<TItem>? Items { get; set; }
+    [Parameter] public RenderFragment? TableHeader { get; set; }
+    [Parameter] public RenderFragment<TItem> RowTemplate { get; set; } = null!;
+    [Parameter] public RenderFragment? FilterContent { get; set; }
+    [Parameter] public int CurrentPage { get; set; } = 1;
+    [Parameter] public int PageSize { get; set; } = 10;
+    [Parameter] public int TotalItems { get; set; }
+    [Parameter] public bool IsLoading { get; set; }
+    [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public EventCallback<int> OnPageChanged { get; set; }
+
+    private async Task ChangePage(int newPage)
+    {
+        if (newPage >= 1 && OnPageChanged.HasDelegate)
+        {
+            await OnPageChanged.InvokeAsync(newPage);
+        }
+    }
+}

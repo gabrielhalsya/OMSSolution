@@ -1,0 +1,212 @@
+@page "/cart"
+@inject CartService Cart
+@inject OmsApiClient ApiClient
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+@implements IDisposable
+
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">Shopping Cart & Checkout</h1>
+            <p class="text-xs text-slate-500 mt-1">Review your items and complete order with guaranteed idempotency</p>
+        </div>
+        @if (Cart.Items.Count > 0)
+        {
+            <button @onclick="Cart.Clear" class="text-xs text-rose-600 hover:text-rose-700 font-medium">
+                Clear Cart
+            </button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <AlertBadge Type="danger" Message="@errorMessage" />
+    }
+    @if (!string.IsNullOrEmpty(successMessage))
+    {
+        <AlertBadge Type="success" Message="@successMessage" />
+    }
+
+    @if (Cart.Items.Count == 0)
+    {
+        <div class="bg-white rounded-xl p-12 text-center border border-slate-200">
+            <svg class="w-16 h-16 text-slate-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+            </svg>
+            <h3 class="text-lg font-semibold text-slate-700">Your cart is empty</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-6">Explore our catalog to add high-performance hardware to your cart.</p>
+            <a href="/" class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition">
+                Return to Shop
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Items Table -->
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="divide-y divide-slate-100">
+                    @foreach (var item in Cart.Items)
+                    {
+                        <div class="p-4 sm:p-5 flex items-center justify-between gap-4">
+                            <div class="flex-1">
+                                <h4 class="font-semibold text-slate-800 text-sm">@item.Product.Name</h4>
+                                <span class="text-xs text-slate-400">$@item.Product.Price.ToString("F2") each</span>
+                            </div>
+
+                            <!-- Quantity controls -->
+                            <div class="flex items-center border border-slate-200 rounded-lg overflow-hidden">
+                                <button type="button" @onclick="() => Cart.UpdateQuantity(item.Product.Id, item.Quantity - 1)" class="px-2.5 py-1 text-slate-500 hover:bg-slate-100 transition">
+                                    -
+                                </button>
+                                <span class="px-3 py-1 text-xs font-semibold text-slate-800 bg-slate-50">@item.Quantity</span>
+                                <button type="button" @onclick="() => Cart.UpdateQuantity(item.Product.Id, item.Quantity + 1)" class="px-2.5 py-1 text-slate-500 hover:bg-slate-100 transition">
+                                    +
+                                </button>
+                            </div>
+
+                            <div class="text-right min-w-[5rem]">
+                                <span class="font-bold text-slate-800 text-sm">$@item.TotalPrice.ToString("F2")</span>
+                                <button type="button" @onclick="() => Cart.RemoveItem(item.Product.Id)" class="block text-[11px] text-rose-500 hover:underline mt-0.5">
+                                    Remove
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Order Summary & Checkout -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-5 h-fit">
+                <h3 class="font-bold text-slate-800 text-base border-b border-slate-100 pb-3">Order Summary</h3>
+
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between text-slate-500">
+                        <span>Items Subtotal</span>
+                        <span>$@Cart.TotalAmount.ToString("F2")</span>
+                    </div>
+                    <div class="flex justify-between text-slate-500">
+                        <span>Standard Shipping</span>
+                        <span class="text-emerald-600 font-medium">FREE</span>
+                    </div>
+                    <div class="flex justify-between font-bold text-slate-900 text-base pt-3 border-t border-slate-100">
+                        <span>Total Due</span>
+                        <span class="text-indigo-600">$@Cart.TotalAmount.ToString("F2")</span>
+                    </div>
+                </div>
+
+                <!-- Shipping Address Input -->
+                <div class="pt-2">
+                    <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Shipping Destination</label>
+                    <textarea @bind="shippingAddress"
+                              rows="2"
+                              class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                              placeholder="123 Technology Way, Suite 400, San Francisco, CA"></textarea>
+                </div>
+
+                <!-- Idempotency-Key preview info -->
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 text-[11px] space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-slate-600">Active Idempotency Key:</span>
+                        <button type="button" @onclick="RegenerateIdempotencyKey" class="text-indigo-600 hover:underline">
+                            Regenerate
+                        </button>
+                    </div>
+                    <code class="block font-mono text-[10px] text-slate-500 truncate">@currentIdempotencyKey</code>
+                </div>
+
+                <AuthorizeView>
+                    <Authorized>
+                        <ActionButton Variant="primary"
+                                      IsLoading="@isSubmitting"
+                                      OnClick="SubmitOrder"
+                                      CustomClass="w-full py-2.5">
+                            Place Order (Idempotent)
+                        </ActionButton>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/login" class="block text-center w-full py-2.5 rounded-lg text-sm font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">
+                            Sign In to Complete Order
+                        </a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private string shippingAddress = "123 Innovation Boulevard, Silicon Valley, CA 94025";
+    private string currentIdempotencyKey = Guid.NewGuid().ToString("N");
+    private bool isSubmitting;
+    private string? errorMessage;
+    private string? successMessage;
+
+    protected override void OnInitialized()
+    {
+        Cart.OnChange += StateHasChanged;
+    }
+
+    private void RegenerateIdempotencyKey()
+    {
+        currentIdempotencyKey = Guid.NewGuid().ToString("N");
+    }
+
+    private async Task SubmitOrder()
+    {
+        if (string.IsNullOrWhiteSpace(shippingAddress))
+        {
+            errorMessage = "Please enter a valid shipping address.";
+            return;
+        }
+
+        if (Cart.Items.Count == 0)
+        {
+            errorMessage = "Your cart is empty.";
+            return;
+        }
+
+        isSubmitting = true;
+        errorMessage = null;
+        successMessage = null;
+
+        try
+        {
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var userIdStr = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                ?? authState.User.FindFirst("sub")?.Value;
+
+            var customerId = Guid.TryParse(userIdStr, out var id) ? id : Guid.Empty;
+
+            var request = new CreateOrderRequestDto(
+                customerId,
+                shippingAddress,
+                Cart.Items.Select(i => new CreateOrderItemDto(i.Product.Id, i.Quantity)).ToList());
+
+            var placedOrder = await ApiClient.CreateOrderAsync(request, currentIdempotencyKey);
+
+            Cart.Clear();
+            successMessage = $"Order #{placedOrder.Id.ToString()[..8]} successfully placed! Status: {placedOrder.Status}";
+            await Task.Delay(1500);
+            Navigation.NavigateTo("/my-orders");
+        }
+        catch (ApiException apiEx)
+        {
+            errorMessage = apiEx.Message;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Unexpected error: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Cart.OnChange -= StateHasChanged;
+    }
+}

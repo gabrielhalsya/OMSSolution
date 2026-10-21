@@ -1,0 +1,113 @@
+@inject NavigationManager Navigation
+@inject OmsApiClient ApiClient
+@inject CartService Cart
+@implements IDisposable
+
+<nav class="bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+            <!-- Left: Logo & Links -->
+            <div class="flex items-center gap-8">
+                <a href="/" class="flex items-center gap-3 text-indigo-400 font-bold text-lg tracking-tight">
+                    <span class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-extrabold shadow-md">
+                        O
+                    </span>
+                    <span class="text-white">OMS <span class="text-indigo-400 font-medium text-sm">Enterprise</span></span>
+                </a>
+
+                <div class="hidden md:flex items-center space-x-1">
+                    <NavLink href="/" Match="NavLinkMatch.All"
+                             ActiveClass="bg-slate-800 text-indigo-400"
+                             class="px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                        Shop Catalog
+                    </NavLink>
+
+                    <AuthorizeView Roles="Customer,Admin">
+                        <Authorized>
+                            <NavLink href="/my-orders"
+                                     ActiveClass="bg-slate-800 text-indigo-400"
+                                     class="px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                                My Orders
+                            </NavLink>
+                        </Authorized>
+                    </AuthorizeView>
+
+                    <AuthorizeView Roles="Admin">
+                        <Authorized>
+                            <span class="h-4 w-px bg-slate-700 mx-2"></span>
+                            <NavLink href="/admin/orders"
+                                     ActiveClass="bg-slate-800 text-indigo-400"
+                                     class="px-3 py-2 rounded-md text-sm font-medium text-amber-300 hover:bg-slate-800 hover:text-amber-200 transition">
+                                Admin Orders
+                            </NavLink>
+                            <NavLink href="/admin/inventory"
+                                     ActiveClass="bg-slate-800 text-indigo-400"
+                                     class="px-3 py-2 rounded-md text-sm font-medium text-amber-300 hover:bg-slate-800 hover:text-amber-200 transition">
+                                Inventory Control
+                            </NavLink>
+                        </Authorized>
+                    </AuthorizeView>
+                </div>
+            </div>
+
+            <!-- Right: Cart & Auth Status -->
+            <div class="flex items-center gap-4">
+                <!-- Cart Link -->
+                <NavLink href="/cart" class="relative p-2 text-slate-300 hover:text-white transition rounded-lg hover:bg-slate-800">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                    </svg>
+                    @if (Cart.TotalItemCount > 0)
+                    {
+                        <span class="absolute top-0 right-0 -mt-1 -mr-1 px-2 py-0.5 text-xs font-bold leading-none text-white bg-indigo-600 rounded-full animate-pulse">
+                            @Cart.TotalItemCount
+                        </span>
+                    }
+                </NavLink>
+
+                <!-- Auth Section -->
+                <AuthorizeView>
+                    <Authorized>
+                        <div class="flex items-center gap-3">
+                            <div class="hidden sm:flex flex-col text-right">
+                                <span class="text-xs font-semibold text-slate-200">@context.User.Identity?.Name</span>
+                                <span class="text-[10px] uppercase font-bold text-indigo-400">@context.User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                            </div>
+                            <button @onclick="HandleLogout" class="px-3 py-1.5 text-xs font-medium rounded-md bg-slate-800 text-slate-300 hover:bg-rose-600 hover:text-white border border-slate-700 transition">
+                                Sign Out
+                            </button>
+                        </div>
+                    </Authorized>
+                    <NotAuthorized>
+                        <div class="flex items-center gap-2">
+                            <NavLink href="/login" class="px-3 py-1.5 text-xs font-medium text-slate-200 hover:text-white hover:bg-slate-800 rounded-md transition">
+                                Sign In
+                            </NavLink>
+                            <NavLink href="/register" class="px-3 py-1.5 text-xs font-medium bg-indigo-600 text-white hover:bg-indigo-700 rounded-md shadow-sm transition">
+                                Register
+                            </NavLink>
+                        </div>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </div>
+</nav>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Cart.OnChange += StateHasChanged;
+    }
+
+    private void HandleLogout()
+    {
+        ApiClient.Logout();
+        Navigation.NavigateTo("/login", true);
+    }
+
+    public void Dispose()
+    {
+        Cart.OnChange -= StateHasChanged;
+    }
+}

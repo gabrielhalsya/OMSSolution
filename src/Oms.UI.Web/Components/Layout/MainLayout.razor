@@ -1,0 +1,16 @@
+@inherits LayoutComponentBase
+
+<div class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <NavMenu />
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        @Body
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-medium">Order Management System (OMS) Enterprise Prototype &copy; 2026. Built with .NET, Blazor, Redis & PostgreSQL.</p>
+            <p class="mt-1 text-slate-400">Strict State Machine Integrity &bull; Row-Level / Atomic Locks &bull; Redis Distributed Locking &bull; Idempotency Safeguards</p>
+        </div>
+    </footer>
+</div>

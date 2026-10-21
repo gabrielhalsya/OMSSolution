@@ -1,0 +1,47 @@
+@using Oms.Domain.Enums
+
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider border @GetClasses()">
+    <span class="w-1.5 h-1.5 rounded-full @GetDotClass()"></span>
+    @GetDisplayStatus()
+</span>
+
+@code {
+    [Parameter]
+    public string? Status { get; set; }
+
+    [Parameter]
+    public OrderStatus? OrderStatusValue { get; set; }
+
+    private string NormalizedStatus
+    {
+        get
+        {
+            if (OrderStatusValue.HasValue)
+                return OrderStatusValue.Value.ToString();
+
+            return Status ?? "Unknown";
+        }
+    }
+
+    private string GetDisplayStatus() => NormalizedStatus;
+
+    private string GetClasses() => NormalizedStatus.ToLowerInvariant() switch
+    {
+        "pending" => "bg-amber-50 text-amber-800 border-amber-300",
+        "confirmed" => "bg-blue-50 text-blue-800 border-blue-300",
+        "shipped" => "bg-purple-50 text-purple-800 border-purple-300",
+        "delivered" => "bg-emerald-50 text-emerald-800 border-emerald-300",
+        "cancelled" => "bg-rose-50 text-rose-800 border-rose-300",
+        _ => "bg-slate-100 text-slate-700 border-slate-300"
+    };
+
+    private string GetDotClass() => NormalizedStatus.ToLowerInvariant() switch
+    {
+        "pending" => "bg-amber-500",
+        "confirmed" => "bg-blue-500",
+        "shipped" => "bg-purple-500",
+        "delivered" => "bg-emerald-500",
+        "cancelled" => "bg-rose-500",
+        _ => "bg-slate-400"
+    };
+}

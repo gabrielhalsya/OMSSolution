@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: oms-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: oms_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d oms_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: oms-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  oms.api:
+    build:
+      context: .
+      dockerfile: src/Oms.Api/Dockerfile
+    container_name: oms-api
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5000
+      - ConnectionStrings__Postgres=Host=postgres;Port=5432;Database=oms_db;Username=postgres;Password=postgres;
+      - ConnectionStrings__Redis=redis:6379
+      - JwtSettings__SecretKey=UltraSecureKeyForOmsEnterpriseOrderManagementSystem2026!
+      - JwtSettings__Issuer=OmsApi
+      - JwtSettings__Audience=OmsClients
+      - JwtSettings__ExpiryMinutes=480
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  oms.ui.web:
+    build:
+      context: .
+      dockerfile: src/Oms.UI.Web/Dockerfile
+    container_name: oms-ui-web
+    restart: always
+    ports:
+      - "5001:5001"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5001
+      - ApiBaseUrl=http://oms.api:5000/
+    depends_on:
+      - oms.api
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,0 +1,183 @@
+@page "/my-orders"
+@attribute [Authorize]
+@inject OmsApiClient ApiClient
+
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800">My Orders</h1>
+            <p class="text-xs text-slate-500 mt-1">Track history, live fulfillment status, and order cancellations</p>
+        </div>
+        <button @onclick="() => LoadOrders(currentPage)" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm transition">
+            <svg class="w-4 h-4 @(isLoading ? "animate-spin" : "")" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            Refresh
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(alertMessage))
+    {
+        <AlertBadge Type="@alertType" Message="@alertMessage" />
+    }
+
+    <DataTable TItem="OrderResponseDto"
+               Items="@orders"
+               CurrentPage="@currentPage"
+               PageSize="@pageSize"
+               TotalItems="@totalOrders"
+               IsLoading="@isLoading"
+               OnPageChanged="LoadOrders"
+               EmptyMessage="No orders found. Explore our catalog to place your first order.">
+        <TableHeader>
+            <th class="px-6 py-3">Order ID</th>
+            <th class="px-6 py-3">Date</th>
+            <th class="px-6 py-3">Items</th>
+            <th class="px-6 py-3">Total Amount</th>
+            <th class="px-6 py-3">Status</th>
+            <th class="px-6 py-3 text-right">Actions</th>
+        </TableHeader>
+        <RowTemplate Context="order">
+            <td class="px-6 py-4 font-mono text-xs text-slate-700">
+                #@order.Id.ToString()[..8]
+            </td>
+            <td class="px-6 py-4 text-xs text-slate-500">
+                @order.CreatedAtUtc.ToString("MMM dd, yyyy HH:mm") UTC
+            </td>
+            <td class="px-6 py-4 text-xs text-slate-600">
+                @order.Items.Sum(i => i.Quantity) items
+            </td>
+            <td class="px-6 py-4 font-bold text-slate-900 text-sm">
+                $@order.TotalAmount.ToString("F2")
+            </td>
+            <td class="px-6 py-4">
+                <StatusChip Status="@order.Status" />
+            </td>
+            <td class="px-6 py-4 text-right space-x-2">
+                <button type="button" @onclick="() => ViewDetails(order)" class="px-2.5 py-1 text-xs font-semibold rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                    Details
+                </button>
+                @if (order.Status == "Pending" || order.Status == "Confirmed")
+                {
+                    <button type="button" @onclick="() => CancelOrder(order.Id)" class="px-2.5 py-1 text-xs font-semibold rounded bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+                        Cancel
+                    </button>
+                }
+            </td>
+        </RowTemplate>
+    </DataTable>
+
+    <!-- Details Modal -->
+    <ModalDialog IsOpen="@isDetailsOpen"
+                 IsOpenChanged="val => isDetailsOpen = val"
+                 Title="@($"Order #{selectedOrder?.Id.ToString()[..8]} Details")"
+                 MaxWidth="lg">
+        <BodyContent>
+            @if (selectedOrder != null)
+            {
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <div>
+                            <span class="text-xs text-slate-500 block">Status</span>
+                            <StatusChip Status="@selectedOrder.Status" />
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-slate-500 block">Total</span>
+                            <span class="font-bold text-slate-900 text-lg">$@selectedOrder.TotalAmount.ToString("F2")</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-semibold uppercase text-slate-500 mb-1">Shipping Address</h4>
+                        <p class="text-sm text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                            @selectedOrder.ShippingAddress
+                        </p>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-semibold uppercase text-slate-500 mb-2">Ordered Items</h4>
+                        <div class="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
+                            @foreach (var item in selectedOrder.Items)
+                            {
+                                <div class="p-3 flex items-center justify-between text-sm bg-white">
+                                    <div>
+                                        <span class="font-medium text-slate-800">@item.ProductName</span>
+                                        <span class="text-xs text-slate-400 block">$@item.UnitPrice.ToString("F2") x @item.Quantity</span>
+                                    </div>
+                                    <span class="font-semibold text-slate-900">$@item.TotalPrice.ToString("F2")</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </BodyContent>
+        <FooterContent>
+            <ActionButton Variant="secondary" Size="sm" OnClick="() => isDetailsOpen = false">
+                Close
+            </ActionButton>
+        </FooterContent>
+    </ModalDialog>
+</div>
+
+@code {
+    private List<OrderResponseDto> orders = new();
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalOrders;
+    private bool isLoading = true;
+    private string? alertMessage;
+    private string alertType = "info";
+
+    private bool isDetailsOpen;
+    private OrderResponseDto? selectedOrder;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadOrders(1);
+    }
+
+    private async Task LoadOrders(int page)
+    {
+        currentPage = page;
+        isLoading = true;
+        try
+        {
+            var filter = new OrderFilterDto(PageNumber: currentPage, PageSize: pageSize);
+            var result = await ApiClient.ListOrdersAsync(filter);
+            orders = result.Items.ToList();
+            totalOrders = result.TotalCount;
+        }
+        catch (Exception ex)
+        {
+            alertType = "danger";
+            alertMessage = $"Error retrieving orders: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void ViewDetails(OrderResponseDto order)
+    {
+        selectedOrder = order;
+        isDetailsOpen = true;
+    }
+
+    private async Task CancelOrder(Guid orderId)
+    {
+        try
+        {
+            var cancelled = await ApiClient.CancelOrderAsync(orderId);
+            alertType = "success";
+            alertMessage = $"Order #{orderId.ToString()[..8]} was successfully cancelled. Inventory stock has been restored.";
+            await LoadOrders(currentPage);
+        }
+        catch (Exception ex)
+        {
+            alertType = "danger";
+            alertMessage = $"Failed to cancel order: {ex.Message}";
+        }
+    }
+}

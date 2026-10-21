@@ -1,0 +1,146 @@
+@page "/"
+@inject OmsApiClient ApiClient
+@inject CartService Cart
+@inject NavigationManager Navigation
+
+<div class="space-y-8">
+    <!-- Hero Banner -->
+    <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-8 text-white shadow-xl relative overflow-hidden">
+        <div class="max-w-2xl relative z-10">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 mb-4">
+                Enterprise High-Concurrency Engine
+            </span>
+            <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                Real-Time Product Storefront
+            </h1>
+            <p class="mt-3 text-slate-300 text-sm leading-relaxed">
+                Experience guaranteed inventory integrity. Atomic SQL conditional updates and Redis distributed locking ensure zero race conditions, double submissions, or negative stock.
+            </p>
+        </div>
+        <div class="absolute -right-12 -bottom-12 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    </div>
+
+    <!-- Alert Feedback -->
+    @if (!string.IsNullOrEmpty(alertMessage))
+    {
+        <AlertBadge Type="@alertType" Message="@alertMessage" />
+    }
+
+    <!-- Product Grid -->
+    <div>
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h2 class="text-xl font-bold text-slate-800">Featured Products</h2>
+                <p class="text-xs text-slate-500">Live inventory synced directly from PostgreSQL</p>
+            </div>
+            <button @onclick="LoadProducts" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-indigo-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm transition">
+                <svg class="w-4 h-4 @(isLoading ? "animate-spin" : "")" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                Refresh Inventory
+            </button>
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                @for (int i = 0; i < 4; i++)
+                {
+                    <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm animate-pulse space-y-4">
+                        <div class="h-32 bg-slate-100 rounded-lg"></div>
+                        <div class="h-4 bg-slate-100 rounded w-3/4"></div>
+                        <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+                        <div class="h-8 bg-slate-100 rounded"></div>
+                    </div>
+                }
+            </div>
+        }
+        else if (products.Count == 0)
+        {
+            <div class="bg-white rounded-xl p-12 text-center border border-slate-200">
+                <p class="text-slate-500 text-sm">No products found. Run database migrations or verify API connectivity.</p>
+            </div>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                @foreach (var product in products)
+                {
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden">
+                        <div class="p-5">
+                            <!-- Category / Icon placeholder -->
+                            <div class="h-32 bg-slate-50 rounded-lg flex items-center justify-center mb-4 text-slate-300 border border-slate-100">
+                                <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                                </svg>
+                            </div>
+
+                            <div class="flex items-center justify-between mb-2">
+                                <StockIndicator Stock="@product.StockQuantity" />
+                                <span class="text-xs font-mono text-slate-400">Ver: @product.Version</span>
+                            </div>
+
+                            <h3 class="font-bold text-slate-800 text-base line-clamp-1">@product.Name</h3>
+                            <p class="text-xs text-slate-500 mt-1 line-clamp-2">@product.Description</p>
+                        </div>
+
+                        <div class="px-5 pb-5 pt-2 border-t border-slate-100 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs text-slate-400 block">Unit Price</span>
+                                <span class="text-lg font-bold text-slate-900">$@product.Price.ToString("F2")</span>
+                            </div>
+
+                            <button type="button"
+                                    disabled="@(product.StockQuantity <= 0)"
+                                    @onclick="() => AddToCart(product)"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private List<ProductResponseDto> products = new();
+    private bool isLoading = true;
+    private string? alertMessage;
+    private string alertType = "success";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        isLoading = true;
+        try
+        {
+            var result = await ApiClient.GetProductsAsync();
+            products = result.ToList();
+        }
+        catch (Exception ex)
+        {
+            alertType = "danger";
+            alertMessage = $"Could not load products: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void AddToCart(ProductResponseDto product)
+    {
+        Cart.AddToCart(product, 1);
+        alertType = "success";
+        alertMessage = $"Added '{product.Name}' to your cart.";
+    }
+}

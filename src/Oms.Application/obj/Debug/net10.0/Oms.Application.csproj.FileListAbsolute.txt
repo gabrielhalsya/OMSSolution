@@ -1,0 +1,15 @@
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\bin\Debug\net10.0\Oms.Application.deps.json
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\bin\Debug\net10.0\Oms.Application.dll
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\bin\Debug\net10.0\Oms.Application.pdb
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\bin\Debug\net10.0\Oms.Domain.dll
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\bin\Debug\net10.0\Oms.Domain.pdb
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\Oms.Application.csproj.AssemblyReference.cache
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\Oms.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\Oms.Application.AssemblyInfoInputs.cache
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\Oms.Application.AssemblyInfo.cs
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\Oms.Application.csproj.CoreCompileInputs.cache
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\Oms.Appl.FE340849.Up2Date
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\Oms.Application.dll
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\refint\Oms.Application.dll
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\Oms.Application.pdb
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Application\obj\Debug\net10.0\ref\Oms.Application.dll

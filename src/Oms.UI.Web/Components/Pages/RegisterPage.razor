@@ -1,0 +1,107 @@
+@page "/register"
+@inject OmsApiClient ApiClient
+@inject NavigationManager Navigation
+
+<div class="max-w-md mx-auto my-12 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+    <div class="text-center mb-6">
+        <h2 class="text-2xl font-bold text-slate-800">Create an Account</h2>
+        <p class="text-sm text-slate-500 mt-1">Register as a Customer or System Administrator</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="mb-4">
+            <AlertBadge Type="danger" Message="@errorMessage" />
+        </div>
+    }
+
+    <EditForm Model="@registerModel" OnValidSubmit="HandleRegister">
+        <div class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Full Name</label>
+                <InputText @bind-Value="registerModel.FullName"
+                           class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                           placeholder="John Doe" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Email Address</label>
+                <InputText @bind-Value="registerModel.Email"
+                           class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                           placeholder="john@example.com" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Password</label>
+                <InputText type="password" @bind-Value="registerModel.Password"
+                           class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                           placeholder="Minimum 6 characters" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Role</label>
+                <InputSelect @bind-Value="registerModel.Role"
+                             class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white">
+                    <option value="Customer">Customer</option>
+                    <option value="Admin">Administrator</option>
+                </InputSelect>
+            </div>
+
+            <div class="pt-2">
+                <ActionButton Type="submit" Variant="primary" IsLoading="@isLoading" CustomClass="w-full py-2.5">
+                    Register Account
+                </ActionButton>
+            </div>
+        </div>
+    </EditForm>
+
+    <p class="text-center text-xs text-slate-500 mt-6">
+        Already registered?
+        <a href="/login" class="text-indigo-600 font-semibold hover:underline">Sign in</a>
+    </p>
+</div>
+
+@code {
+    private RegisterModel registerModel = new();
+    private bool isLoading;
+    private string? errorMessage;
+
+    private class RegisterModel
+    {
+        public string FullName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+        public string Role { get; set; } = "Customer";
+    }
+
+    private async Task HandleRegister()
+    {
+        if (string.IsNullOrWhiteSpace(registerModel.Email) || string.IsNullOrWhiteSpace(registerModel.Password) || string.IsNullOrWhiteSpace(registerModel.FullName))
+        {
+            errorMessage = "Please fill in all required fields.";
+            return;
+        }
+
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            await ApiClient.RegisterAsync(new RegisterRequestDto(
+                registerModel.Email,
+                registerModel.Password,
+                registerModel.FullName,
+                registerModel.Role));
+
+            Navigation.NavigateTo(registerModel.Role == "Admin" ? "/admin/orders" : "/", true);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

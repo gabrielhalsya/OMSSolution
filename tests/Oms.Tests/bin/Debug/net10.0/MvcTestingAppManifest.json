@@ -1,0 +1,6 @@
+{
+  "Oms.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\gaby\\repos\\OMSSolution\\OmsSolution\\src\\Oms.Api",
+  "Oms.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\gaby\\repos\\OMSSolution\\OmsSolution\\src\\Oms.Application",
+  "Oms.Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\gaby\\repos\\OMSSolution\\OmsSolution\\src\\Oms.Domain",
+  "Oms.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\Users\\gaby\\repos\\OMSSolution\\OmsSolution\\src\\Oms.Infrastructure"
+}

@@ -1,0 +1,11 @@
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\bin\Debug\net10.0\Oms.Domain.deps.json
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\bin\Debug\net10.0\Oms.Domain.dll
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\bin\Debug\net10.0\Oms.Domain.pdb
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\obj\Debug\net10.0\Oms.Domain.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\obj\Debug\net10.0\Oms.Domain.AssemblyInfoInputs.cache
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\obj\Debug\net10.0\Oms.Domain.AssemblyInfo.cs
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\obj\Debug\net10.0\Oms.Domain.csproj.CoreCompileInputs.cache
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\obj\Debug\net10.0\Oms.Domain.dll
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\obj\Debug\net10.0\refint\Oms.Domain.dll
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\obj\Debug\net10.0\Oms.Domain.pdb
+C:\Users\gaby\repos\OMSSolution\OmsSolution\src\Oms.Domain\obj\Debug\net10.0\ref\Oms.Domain.dll
